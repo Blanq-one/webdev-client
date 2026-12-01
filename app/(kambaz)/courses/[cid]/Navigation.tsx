@@ -25,11 +25,11 @@ export default function CourseNavigation({ cid }: { cid: string }) {
         Modules
       </Link>
       <Link
-        href={`/courses/${cid}/piazza`}
-        id="wd-course-piazza-link"
-        className={isActive(`/courses/${cid}/piazza`) ? activeClass : idleClass}
+        href={`/courses/${cid}/pazza`}
+        id="wd-course-pazza-link"
+        className={isActive(`/courses/${cid}/pazza`) ? activeClass : idleClass}
       >
-        Piazza
+        Pazza
       </Link>
       <Link
         href={`/courses/${cid}/zoom`}
