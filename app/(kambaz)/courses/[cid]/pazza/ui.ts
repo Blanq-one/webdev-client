@@ -1,4 +1,4 @@
-// Control styles for Manage Folders. No Tailwind preflight is loaded, so
+// Control styles shared by the Pazza pages. No Tailwind preflight is loaded, so
 // buttons and inputs reset their browser borders and backgrounds here.
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600";
 const button =

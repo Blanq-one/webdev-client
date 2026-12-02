@@ -2,7 +2,7 @@
 import { FormEvent, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import { usePazzaFoldersStore, type PazzaFolder } from "../../../../../store/pazzaFoldersStore";
-import { errorMessage, errorText, primaryButton, textInput } from "./ui";
+import { errorMessage, errorText, primaryButton, textInput } from "../../ui";
 
 const INPUT_ID = "wd-pazza-new-folder";
 const ERROR_ID = "wd-pazza-new-folder-error";

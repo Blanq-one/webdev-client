@@ -4,7 +4,7 @@ import { FaPen, FaRegFolder, FaTrashCan } from "react-icons/fa6";
 import { isApiError } from "../../../../../../lib/api";
 import { usePazzaFoldersStore, type PazzaFolder } from "../../../../../store/pazzaFoldersStore";
 import { folderInUseCount } from "../../client";
-import { dangerButton, deleteButton, errorMessage, errorText, primaryButton, secondaryButton, textInput } from "./ui";
+import { dangerButton, deleteButton, errorMessage, errorText, primaryButton, secondaryButton, textInput } from "../../ui";
 
 export type RowMode = "view" | "rename" | "confirm-delete";
 

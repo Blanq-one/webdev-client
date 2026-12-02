@@ -5,7 +5,7 @@ import { FaRegFolderOpen } from "react-icons/fa6";
 import { usePazzaFoldersStore, type PazzaFolder } from "../../../../../store/pazzaFoldersStore";
 import AddFolderForm from "./AddFolderForm";
 import FolderRow, { type RowMode } from "./FolderRow";
-import { linkClass, secondaryButton } from "./ui";
+import { linkClass, secondaryButton } from "../../ui";
 
 export default function FolderManager({ cid }: { cid: string }) {
   const slot = usePazzaFoldersStore((state) => state.byCourse[cid]);
