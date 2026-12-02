@@ -41,3 +41,78 @@
   border-left: 3px solid black !important;
   font-weight: 600;
 }
+
+/* Pazza rich text: the editor surface and any rendered post HTML (SafeHtml). */
+.wd-pazza-rich {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.wd-pazza-rich p,
+.wd-pazza-rich ul,
+.wd-pazza-rich ol,
+.wd-pazza-rich pre,
+.wd-pazza-rich blockquote {
+  margin: 0 0 0.5rem;
+}
+.wd-pazza-rich > :last-child {
+  margin-bottom: 0;
+}
+.wd-pazza-rich ul,
+.wd-pazza-rich ol {
+  padding-left: 1.5rem;
+}
+.wd-pazza-rich ul {
+  list-style: disc;
+}
+.wd-pazza-rich ol {
+  list-style: decimal;
+}
+.wd-pazza-rich li > p {
+  margin: 0;
+}
+.wd-pazza-rich a {
+  color: #b91c1c;
+  text-decoration: underline;
+}
+.wd-pazza-rich code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  background: #f3f4f6;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.3rem;
+}
+.wd-pazza-rich pre {
+  background: #1f2937;
+  color: #f9fafb;
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+.wd-pazza-rich pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.wd-pazza-rich blockquote {
+  border-left: 3px solid #d4d4d4;
+  padding-left: 0.75rem;
+  color: #525252;
+}
+.wd-pazza-rich hr {
+  border: 0;
+  border-top: 1px solid #d4d4d4;
+}
+
+/* Tiptap: placeholder text in an empty editor, and no double focus ring
+   (the wrapper draws it). */
+.wd-pazza-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #737373;
+  pointer-events: none;
+}
+.wd-pazza-editor .tiptap:focus {
+  outline: none;
+}

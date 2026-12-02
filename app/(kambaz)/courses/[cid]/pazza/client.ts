@@ -40,6 +40,44 @@ export const deleteFolder = async (cid: string, fid: string) => {
   await api.delete(folderPath(cid, fid));
 };
 
+// --- Posts. Author and course come from the session and the URL, never the body.
+
+export type PostType = "question" | "note";
+export type PostAudience = "class" | "individuals";
+
+export interface NewPostInput {
+  type: PostType;
+  postTo: PostAudience;
+  recipients?: string[]; // user ids; only sent when postTo is "individuals"
+  folders: string[]; // folder ids, at least one
+  summary: string; // 1–100 characters
+  details: string; // HTML from the editor; sanitize before rendering it anywhere
+}
+
+export interface PazzaPost {
+  _id: string;
+  course: string;
+  author: string;
+  authorName: string;
+  type: PostType;
+  postTo: PostAudience;
+  recipients: string[];
+  folders: string[];
+  summary: string;
+  details: string;
+  viewCount: number;
+  isRead: boolean;
+  answered?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const SUMMARY_MAX_LENGTH = 100; // matches the server's limit
+
+// 400 with the server's message when a field is invalid.
+export const createPost = (cid: string, input: NewPostInput) =>
+  api.post<PazzaPost>(pazzaPath(cid, "/posts"), input);
+
 // A delete that fails because posts still use the folder comes back as
 // 409 { message, count }. Returns that count, or null for any other error.
 export function folderInUseCount(err: unknown): number | null {
