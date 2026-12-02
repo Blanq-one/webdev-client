@@ -1,19 +1,24 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FaCircleCheck, FaXmark } from "react-icons/fa6";
 import { usePazzaFlashStore } from "../../../store/pazzaFlashStore";
 
 // Shows the one-time message left by the previous screen (e.g. "Your post was
 // published."). It's taken once on mount and cleared from the store, so going
-// back to this page later, or refreshing, doesn't show it again.
+// back to this page later, or refreshing, doesn't show it again. It lives in a
+// layout that stays mounted, so it also goes away once you move to another
+// page (opening a post), though changing the search or folder keeps it.
 export default function PazzaFlash() {
+  const pathname = usePathname();
   const [message, setMessage] = useState(() => usePazzaFlashStore.getState().message);
+  const [shownOn] = useState(pathname);
 
   useEffect(() => {
     usePazzaFlashStore.getState().clear();
   }, []);
 
-  if (!message) return null;
+  if (!message || pathname !== shownOn) return null;
   return (
     <div
       id="wd-pazza-flash"
