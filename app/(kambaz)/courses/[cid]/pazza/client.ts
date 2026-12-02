@@ -78,6 +78,38 @@ export const SUMMARY_MAX_LENGTH = 100; // matches the server's limit
 export const createPost = (cid: string, input: NewPostInput) =>
   api.post<PazzaPost>(pazzaPath(cid, "/posts"), input);
 
+// One row of the post list. The server sends the whole post (details too);
+// these are the fields the list uses.
+export interface PostListItem {
+  _id: string;
+  type: PostType;
+  postTo: PostAudience;
+  summary: string;
+  authorName: string;
+  folders: string[]; // folder ids
+  viewCount: number;
+  answered: boolean;
+  isRead: boolean; // the author's own posts count as read
+  createdAt: string; // ISO date
+}
+
+// "" means no filter.
+export interface PostListFilter {
+  folder: string;
+  q: string;
+}
+
+// Only the posts this user may see, newest first. q matches summary or
+// details, case-insensitive. A malformed folder id is a 400.
+export function listPosts(cid: string, { folder, q }: Partial<PostListFilter> = {}) {
+  const params = new URLSearchParams();
+  if (folder) params.set("folder", folder);
+  const search = q?.trim();
+  if (search) params.set("q", search);
+  const query = params.toString();
+  return api.get<PostListItem[]>(pazzaPath(cid, `/posts${query ? `?${query}` : ""}`));
+}
+
 // A delete that fails because posts still use the folder comes back as
 // 409 { message, count }. Returns that count, or null for any other error.
 export function folderInUseCount(err: unknown): number | null {
