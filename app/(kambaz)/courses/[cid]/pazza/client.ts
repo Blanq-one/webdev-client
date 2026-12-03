@@ -1,19 +1,20 @@
 import { api, isApiError } from "../../../../lib/api";
 
+// Counted live by the server over the posts this user may see.
 export interface PazzaStats {
   totalPosts: number;
-  unreadCount: number;
-  unansweredCount: number;
-  studentResponseCount: number;
-  instructorResponseCount: number;
-  enrolledCount: number;
+  unreadCount: number; // posts you haven't opened (your own never count)
+  unansweredCount: number; // questions with no answers (notes don't count)
+  studentResponseCount: number; // answers by students and TAs (not follow-ups)
+  instructorResponseCount: number; // answers by Faculty (not follow-ups)
+  enrolledCount: number; // people enrolled in the course
 }
 
 const pazzaPath = (cid: string, path: string) => `/api/courses/${encodeURIComponent(cid)}/pazza${path}`;
 
-// Read-only call the shell uses to find out whether you can open this course's
-// Pazza: 401 signed out, 403 not enrolled, 404 unknown course.
-export const fetchPazzaStats = (cid: string) => api.get<PazzaStats>(pazzaPath(cid, "/stats"));
+// Class at a glance. Also how the shell finds out whether you can open this
+// course's Pazza: 401 signed out, 403 not enrolled, 404 unknown course.
+export const getStats = (cid: string) => api.get<PazzaStats>(pazzaPath(cid, "/stats"));
 
 // --- Folders. Reading is open to anyone enrolled; writes are Faculty only.
 // Failures throw ApiError with the server's message: 400 blank name or bad id,

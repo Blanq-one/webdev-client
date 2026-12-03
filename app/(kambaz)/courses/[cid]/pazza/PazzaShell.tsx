@@ -3,9 +3,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { useAccountStore } from "../../../store/accountStore";
 import { useCoursesStore } from "../../../store/coursesStore";
+import { usePazzaStatsStore } from "../../../store/pazzaStatsStore";
 import { signinPathFor } from "../../../account/redirects";
 import { isApiError } from "../../../../lib/api";
-import { fetchPazzaStats } from "./client";
 import PazzaNav from "./PazzaNav";
 import { CourseLinks, PazzaLoading, PazzaMessage, secondaryAction } from "./PazzaMessage";
 
@@ -29,12 +29,13 @@ export default function PazzaShell({ cid, children }: { cid: string; children: R
   }, [status, currentUser, pathname, router]);
 
   // One access check per course + user (+ retry). A stale result for a
-  // different key is ignored, which shows the loading state instead.
+  // different key is ignored, which shows the loading state instead. It goes
+  // through the stats store, so Class at a glance can use the same response.
   const requestKey = currentUser ? `${cid}|${currentUser._id}|${attempt}` : null;
   useEffect(() => {
     if (!requestKey) return;
     let cancelled = false;
-    fetchPazzaStats(cid).then(
+    usePazzaStatsStore.getState().loadStats(cid).then(
       () => {
         if (!cancelled) setResult({ key: requestKey, outcome: { ok: true } });
       },
