@@ -1,21 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FaChevronRight } from "react-icons/fa6";
 import { isFiltered, type CoursePosts } from "../../../../store/pazzaPostsStore";
 import { groupPostsByDate, isOpenByDefault } from "../groupPostsByDate";
 import { linkClass, secondaryButton } from "../ui";
+import { useNow } from "../useNow";
 import PostRow from "./PostRow";
-
-// Re-reads the clock every minute so "5 min ago" and the day groups move on.
-function useNow(intervalMs = 60_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 const countText = (n: number, filtered: boolean) =>
   n === 0 ? (filtered ? "No matching posts" : "No posts") : `${n} ${n === 1 ? "post" : "posts"}${filtered ? " found" : ""}`;

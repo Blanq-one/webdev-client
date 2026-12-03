@@ -18,6 +18,17 @@ export const deleteButton = `${outlined} text-red-700`;
 export const dangerButton = `${button} border-0 bg-red-700 text-white hover:bg-red-800 disabled:hover:bg-red-700`;
 export const primaryIconButton = `${icon} ${primary}`;
 export const iconButton = `${icon} ${outline} text-neutral-700`;
+// Low-key actions in a row (Reply, Edit, Delete under an answer or follow-up).
+export const quietButton =
+  `${control} px-2 border-0 bg-transparent text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 ` +
+  "disabled:hover:bg-transparent";
+export const quietDeleteButton = `${control} px-2 border-0 bg-transparent text-red-700 hover:bg-red-50 disabled:hover:bg-transparent`;
+
+export const textArea = (invalid: boolean) =>
+  "block min-h-24 w-full min-w-0 resize-y rounded border border-solid bg-white px-3 py-2 text-sm leading-normal " +
+  "disabled:cursor-not-allowed disabled:bg-neutral-100 " +
+  (invalid ? "border-red-600 " : "border-neutral-300 ") +
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-600";
 
 export const textInput = (invalid: boolean) =>
   "min-h-10 w-full min-w-0 rounded border border-solid bg-white px-3 text-sm read-only:bg-neutral-50 " +
