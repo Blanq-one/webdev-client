@@ -1,21 +1,25 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
+import { isFaculty } from "../../../../../../account/roles";
+import { useAccountStore } from "../../../../../../store/accountStore";
 import { isUnavailable, postKey, usePazzaPostStore } from "../../../../../../store/pazzaPostStore";
 import type { CourseMember } from "../../../members";
 import { linkClass, secondaryButton } from "../../../ui";
 import { useAnnouncer } from "../../../useAnnouncer";
 import { useListParams } from "../../useListParams";
+import AnswersSection from "./AnswersSection";
 import PostHeader from "./PostHeader";
 
 // The right pane for an open post: the post, its student and instructor
 // answers, and the follow-up discussion. Everything shown is what the server
 // last sent; writes update it from their responses.
 export default function PostViewer({ cid, pid, members }: { cid: string; pid: string; members: CourseMember[] }) {
+  const currentUser = useAccountStore((state) => state.currentUser);
   const slot = usePazzaPostStore((state) => state.byPost[postKey(cid, pid)]);
   const loadPost = usePazzaPostStore((state) => state.loadPost);
   const { homeHref } = useListParams(cid);
-  const { announcement } = useAnnouncer();
+  const { announcement, announce } = useAnnouncer();
   const byId = useMemo(() => new Map(members.map((m) => [m._id, m])), [members]);
 
   // Each time you open a post. While a fetch for it is running, asking again
@@ -25,6 +29,7 @@ export default function PostViewer({ cid, pid, members }: { cid: string; pid: st
   }, [cid, pid, loadPost]);
 
   const post = slot?.post ?? null;
+  const faculty = isFaculty(currentUser);
   let body;
 
   if (slot?.deleted) {
@@ -53,6 +58,8 @@ export default function PostViewer({ cid, pid, members }: { cid: string; pid: st
           </div>
         )}
         <PostHeader cid={cid} post={post} members={byId} />
+        <AnswersSection cid={cid} post={post} kind="student" canCompose={!faculty} members={byId} announce={announce} />
+        <AnswersSection cid={cid} post={post} kind="instructor" canCompose={faculty} members={byId} announce={announce} />
       </article>
     );
   } else if (slot?.status === "error") {
