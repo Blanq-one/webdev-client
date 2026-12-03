@@ -10,6 +10,7 @@ import { errorText, primaryButton, secondaryButton, textInput } from "./ui";
 
 export interface RichTextEditorHandle {
   focus: () => void;
+  clear: () => void; // empties it (and reports the change through onChange)
 }
 
 export interface RichTextChange {
@@ -60,6 +61,9 @@ export default function RichTextEditor({
   invalid = false,
   required = false,
   placeholder,
+  initialHtml,
+  disabled = false,
+  compact = false,
   onChange,
   ref,
 }: {
@@ -69,6 +73,9 @@ export default function RichTextEditor({
   invalid?: boolean;
   required?: boolean;
   placeholder: string;
+  initialHtml?: string; // starting content (read once, when the editor is created)
+  disabled?: boolean; // read-only, e.g. while saving
+  compact?: boolean; // a shorter box, for answers
   onChange: (change: RichTextChange) => void;
   ref?: Ref<RichTextEditorHandle>;
 }) {
@@ -92,20 +99,32 @@ export default function RichTextEditor({
         "aria-required": required ? "true" : "false",
         "aria-invalid": invalid ? "true" : "false",
         ...(describedBy ? { "aria-describedby": describedBy } : {}),
-        class: "wd-pazza-rich min-h-40 px-3 py-2 text-sm",
+        class: `wd-pazza-rich ${compact ? "min-h-28" : "min-h-40"} px-3 py-2 text-sm`,
       },
     }),
-    [id, labelId, describedBy, invalid, required]
+    [id, labelId, describedBy, invalid, required, compact]
   );
 
   const editor = useEditor({
     immediatelyRender: false, // App Router: render on the client only, avoiding a hydration mismatch
     extensions,
     editorProps,
+    content: initialHtml ?? "",
     onUpdate: ({ editor }) => onChange({ html: editor.getHTML(), isEmpty: isEditorEmpty(editor) }),
   });
 
-  useImperativeHandle(ref, () => ({ focus: () => editor?.commands.focus() }), [editor]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => editor?.commands.focus(),
+      clear: () => editor?.commands.clearContent(true),
+    }),
+    [editor]
+  );
+
+  useEffect(() => {
+    if (editor && editor.isEditable === disabled) editor.setEditable(!disabled, false);
+  }, [editor, disabled]);
 
   // Which buttons are "on" for the current selection.
   const active = useEditorState({
@@ -183,7 +202,9 @@ export default function RichTextEditor({
   return (
     <div
       className={
-        "wd-pazza-editor min-w-0 rounded border border-solid bg-white " + (invalid ? "border-red-600" : "border-neutral-300")
+        "wd-pazza-editor min-w-0 rounded border border-solid " +
+        (disabled ? "bg-neutral-50 " : "bg-white ") +
+        (invalid ? "border-red-600" : "border-neutral-300")
       }
     >
       <div
@@ -208,7 +229,7 @@ export default function RichTextEditor({
               title={tool.label}
               aria-pressed={tool.key === "link" ? undefined : on}
               aria-expanded={tool.key === "link" ? linkOpen : undefined}
-              disabled={!editor}
+              disabled={!editor || disabled}
               className={toolButton(on || (tool.key === "link" && linkOpen))}
               // Keep the editor's selection when clicking a button.
               onMouseDown={(e) => e.preventDefault()}
@@ -290,7 +311,7 @@ export default function RichTextEditor({
         {editor ? (
           <EditorContent editor={editor} />
         ) : (
-          <div className="min-h-40 px-3 py-2 text-sm text-neutral-500">Loading editor…</div>
+          <div className={`${compact ? "min-h-28" : "min-h-40"} px-3 py-2 text-sm text-neutral-500`}>Loading editor…</div>
         )}
       </div>
     </div>
