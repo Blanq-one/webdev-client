@@ -3,7 +3,12 @@
 //
 // NEXT_PUBLIC_API_URL must be written out literally so Next.js inlines it at
 // build time. Set it in .env.local locally and in Vercel's environment settings.
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/+$/, "");
+// Only a development build falls back to the local server; a production build
+// without it has no server to call, and every request says so.
+const DEV_API_URL = "http://localhost:4000";
+export const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "" : DEV_API_URL)
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   readonly status: number;
@@ -31,6 +36,9 @@ function messageFrom(data: unknown, status: number) {
 }
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  if (!API_URL) {
+    throw new ApiError(0, "This build has no server address: NEXT_PUBLIC_API_URL wasn't set when it was built.");
+  }
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
