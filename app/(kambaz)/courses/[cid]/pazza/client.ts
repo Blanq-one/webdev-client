@@ -54,6 +54,7 @@ export interface NewPostInput {
   details: string; // HTML from the editor; sanitize before rendering it anywhere
 }
 
+// Every post response has these (the list, create, update and the detail).
 export interface PazzaPost {
   _id: string;
   course: string;
@@ -109,6 +110,95 @@ export function listPosts(cid: string, { folder, q }: Partial<PostListFilter> = 
   const query = params.toString();
   return api.get<PostListItem[]>(pazzaPath(cid, `/posts${query ? `?${query}` : ""}`));
 }
+
+// --- One post, its answers and its follow-up discussion. Every failure throws
+// ApiError with the server's message: 400 invalid input or id, 401 signed out,
+// 403 not the author or Faculty, 404 missing or not posted to you.
+
+const postPath = (cid: string, pid: string, path = "") => pazzaPath(cid, `/posts/${encodeURIComponent(pid)}${path}`);
+
+// kind is set by the server from the author's role (Faculty: "instructor",
+// everyone else, TAs included: "student"). Never send it.
+export type AnswerKind = "student" | "instructor";
+
+export interface PazzaAnswer {
+  _id: string;
+  post: string;
+  author: string;
+  authorName: string;
+  kind: AnswerKind;
+  content: string; // HTML from the editor; render it only through SafeHtml
+  createdAt: string;
+  updatedAt: string;
+}
+
+// A follow-up as the write routes return it (no replies).
+export interface PazzaFollowup {
+  _id: string;
+  post: string;
+  author: string;
+  authorName: string;
+  content: string; // plain text; render it as text, never as HTML
+  parent: string | null; // null for the top of a thread
+  resolved: boolean; // only meaningful at the top of a thread
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FollowupNode extends PazzaFollowup {
+  replies: FollowupNode[]; // oldest first
+}
+
+export interface PostDetail extends PazzaPost {
+  answered: boolean;
+  answers: PazzaAnswer[]; // oldest first
+  followups: FollowupNode[]; // threads, oldest first
+}
+
+// Opening a post: the server records a view (once per user, the author's own
+// first open included) and marks it read for you.
+export const fetchPost = (cid: string, pid: string) => api.get<PostDetail>(postPath(cid, pid));
+
+// Send only what changed. postTo "class" clears the recipients on the server.
+export type PostUpdate = Partial<NewPostInput>;
+
+// The post fields only: no answered, answers or followups.
+export const updatePost = (cid: string, pid: string, changes: PostUpdate) =>
+  api.put<PazzaPost>(postPath(cid, pid), changes);
+
+// Also deletes its answers and follow-ups.
+export const deletePost = async (cid: string, pid: string) => {
+  await api.delete(postPath(cid, pid));
+};
+
+export const createAnswer = (cid: string, pid: string, content: string) =>
+  api.post<PazzaAnswer>(postPath(cid, pid, "/answers"), { content });
+
+export const updateAnswer = (cid: string, pid: string, aid: string, content: string) =>
+  api.put<PazzaAnswer>(postPath(cid, pid, `/answers/${encodeURIComponent(aid)}`), { content });
+
+export const deleteAnswer = async (cid: string, pid: string, aid: string) => {
+  await api.delete(postPath(cid, pid, `/answers/${encodeURIComponent(aid)}`));
+};
+
+const followupPath = (cid: string, pid: string, fid: string, path = "") =>
+  postPath(cid, pid, `/followups/${encodeURIComponent(fid)}${path}`);
+
+// parent: the follow-up being replied to (on the same post), or null for a new thread.
+export const createFollowup = (cid: string, pid: string, content: string, parent: string | null = null) =>
+  api.post<PazzaFollowup>(postPath(cid, pid, "/followups"), parent ? { content, parent } : { content });
+
+export const updateFollowup = (cid: string, pid: string, fid: string, content: string) =>
+  api.put<PazzaFollowup>(followupPath(cid, pid, fid), { content });
+
+// Also deletes every reply beneath it.
+export const deleteFollowup = async (cid: string, pid: string, fid: string) => {
+  await api.delete(followupPath(cid, pid, fid));
+};
+
+// Flips resolved on the top of a thread (thread author or Faculty).
+export const toggleFollowupResolved = (cid: string, pid: string, fid: string) =>
+  api.patch<PazzaFollowup>(followupPath(cid, pid, fid, "/resolved"));
 
 // A delete that fails because posts still use the folder comes back as
 // 409 { message, count }. Returns that count, or null for any other error.
