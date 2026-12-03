@@ -9,6 +9,7 @@ import { linkClass, secondaryButton } from "../../../ui";
 import { useAnnouncer } from "../../../useAnnouncer";
 import { useListParams } from "../../useListParams";
 import AnswersSection from "./AnswersSection";
+import FollowupsSection from "./FollowupsSection";
 import PostHeader from "./PostHeader";
 
 // The right pane for an open post: the post, its student and instructor
@@ -60,6 +61,7 @@ export default function PostViewer({ cid, pid, members }: { cid: string; pid: st
         <PostHeader cid={cid} post={post} members={byId} />
         <AnswersSection cid={cid} post={post} kind="student" canCompose={!faculty} members={byId} announce={announce} />
         <AnswersSection cid={cid} post={post} kind="instructor" canCompose={faculty} members={byId} announce={announce} />
+        <FollowupsSection cid={cid} post={post} announce={announce} />
       </article>
     );
   } else if (slot?.status === "error") {
