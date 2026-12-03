@@ -8,6 +8,7 @@ import { useAccountStore } from "../../../../store/accountStore";
 import { usePazzaFlashStore } from "../../../../store/pazzaFlashStore";
 import { usePazzaFoldersStore } from "../../../../store/pazzaFoldersStore";
 import { usePazzaPostStore } from "../../../../store/pazzaPostStore";
+import { usePazzaStatsStore } from "../../../../store/pazzaStatsStore";
 import {
   createPost,
   SUMMARY_MAX_LENGTH,
@@ -197,6 +198,7 @@ export default function PostForm({
           summary: summary.trim(),
           details: details.html,
         });
+        usePazzaStatsStore.getState().invalidateStats(cid); // one more post (and maybe unanswered)
         showFlash("Your post was published.", qaPath);
       }
       publishedRef.current = true; // no "unsaved changes" warning on the way out

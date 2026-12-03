@@ -12,6 +12,7 @@ import type {
 import { isApiError } from "../../lib/api";
 import { useAccountStore } from "./accountStore";
 import { usePazzaPostsStore } from "./pazzaPostsStore";
+import { usePazzaStatsStore } from "./pazzaStatsStore";
 
 export type { FollowupNode, PazzaAnswer, PazzaFollowup, PostDetail } from "../courses/[cid]/pazza/client";
 
@@ -49,6 +50,16 @@ interface PazzaPostState {
   deleteFollowup: (cid: string, pid: string, fid: string) => Promise<void>;
   toggleResolved: (cid: string, pid: string, fid: string) => Promise<PazzaFollowup>;
 }
+
+// After anything that can change Class at a glance: opening a post (read, and
+// maybe a view), editing or deleting it, posting or deleting an answer.
+// Follow-ups and answer edits don't change any count.
+const recount = (cid: string) => usePazzaStatsStore.getState().invalidateStats(cid);
+const recountAfter = async <T>(cid: string, write: Promise<T>) => {
+  const result = await write;
+  recount(cid);
+  return result;
+};
 
 const EMPTY: PostSlot = { post: null, status: "loading", error: null, errorStatus: null, deleted: false };
 
@@ -160,6 +171,7 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
           patchSlot(key, () => ({ post, status: "ready" }));
           // Opening it counts the view and marks it read: show that in the sidebar.
           usePazzaPostsStore.getState().applyPost(cid, toListItem(post));
+          recount(cid);
         } catch (err) {
           if (versions.get(key) !== version) return;
           if (isApiError(err, 401)) useAccountStore.getState().clearSession(); // the shell sends them to sign in
@@ -170,7 +182,10 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
             errorStatus: status,
           }));
           // Gone, or not posted to you: it shouldn't be in the sidebar either.
-          if (status === 404) usePazzaPostsStore.getState().dropPost(cid, pid);
+          if (status === 404) {
+            usePazzaPostsStore.getState().dropPost(cid, pid);
+            recount(cid);
+          }
         } finally {
           inFlight.delete(key);
         }
@@ -183,7 +198,10 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
     // are. A 401 doesn't sign you out here: the edit form keeps your text and
     // asks you to sign in again in another tab, like New Post.
     editPost: (cid, pid, changes) =>
-      write(cid, pid, () => client.updatePost(cid, pid, changes), (updated, post) => ({ ...post, ...updated }), false),
+      recountAfter(
+        cid,
+        write(cid, pid, () => client.updatePost(cid, pid, changes), (updated, post) => ({ ...post, ...updated }), false)
+      ),
 
     deletePost: async (cid, pid) => {
       const key = postKey(cid, pid);
@@ -195,14 +213,18 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
       bump(key);
       patchSlot(key, () => ({ deleted: true }));
       usePazzaPostsStore.getState().dropPost(cid, pid);
+      recount(cid);
     },
 
     addAnswer: (cid, pid, content) =>
-      write(cid, pid, () => client.createAnswer(cid, pid, content), (answer, post) => ({
-        ...post,
-        answered: true,
-        answers: [...post.answers, answer],
-      })),
+      recountAfter(
+        cid,
+        write(cid, pid, () => client.createAnswer(cid, pid, content), (answer, post) => ({
+          ...post,
+          answered: true,
+          answers: [...post.answers, answer],
+        }))
+      ),
 
     editAnswer: (cid, pid, aid, content) =>
       write(cid, pid, () => client.updateAnswer(cid, pid, aid, content), (answer, post) => ({
@@ -211,10 +233,13 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
       })),
 
     deleteAnswer: (cid, pid, aid) =>
-      write(cid, pid, () => client.deleteAnswer(cid, pid, aid), (_, post) => {
-        const answers = post.answers.filter((a) => a._id !== aid);
-        return { ...post, answers, answered: answers.length > 0 };
-      }),
+      recountAfter(
+        cid,
+        write(cid, pid, () => client.deleteAnswer(cid, pid, aid), (_, post) => {
+          const answers = post.answers.filter((a) => a._id !== aid);
+          return { ...post, answers, answered: answers.length > 0 };
+        })
+      ),
 
     addFollowup: (cid, pid, content, parent) =>
       write(cid, pid, () => client.createFollowup(cid, pid, content, parent), (followup, post) => ({
