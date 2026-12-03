@@ -47,7 +47,6 @@ export default function SigninForm({ next }: { next: string | null }) {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <input id="wd-ai-signin-note" placeholder="sample note" className={inputClass} />
       {error && (
         <p role="alert" className="mb-2 text-sm text-red-600">
           {error}
