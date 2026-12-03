@@ -49,6 +49,7 @@ export function useListParams(cid: string) {
     filtered: folder !== "" || q !== "",
     homeHref: `${base}${query}`,
     postHref: (pid: string) => `${base}/posts/${encodeURIComponent(pid)}${query}`,
+    editHref: (pid: string) => `${base}/posts/${encodeURIComponent(pid)}/edit${query}`,
     setFilter,
   };
 }

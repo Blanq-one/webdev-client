@@ -116,20 +116,28 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
     usePazzaPostsStore.getState().applyPost(cid, toListItem(post));
   };
 
-  // A failed write: a 401 signs you out; a 404 means the post (or the answer or
-  // follow-up) is gone, so refetch to show what's left. Then rethrow for the caller.
-  const writeFailed = (cid: string, pid: string, err: unknown): never => {
-    if (isApiError(err, 401)) useAccountStore.getState().clearSession();
-    else if (isApiError(err, 404)) void get().loadPost(cid, pid);
+  // A failed write: a 401 signs you out (unless the caller handles it); a 404
+  // means the post (or the answer or follow-up) is gone, so refetch to show
+  // what's left. Then rethrow for the caller.
+  const writeFailed = (cid: string, pid: string, err: unknown, signOut = true): never => {
+    if (isApiError(err, 401)) {
+      if (signOut) useAccountStore.getState().clearSession();
+    } else if (isApiError(err, 404)) void get().loadPost(cid, pid);
     throw err;
   };
 
-  const write = async <T>(cid: string, pid: string, run: () => Promise<T>, apply: (result: T, post: PostDetail) => PostDetail) => {
+  const write = async <T>(
+    cid: string,
+    pid: string,
+    run: () => Promise<T>,
+    apply: (result: T, post: PostDetail) => PostDetail,
+    signOut = true
+  ) => {
     let result: T;
     try {
       result = await run();
     } catch (err) {
-      return writeFailed(cid, pid, err);
+      return writeFailed(cid, pid, err, signOut);
     }
     applyWrite(cid, pid, (post) => apply(result, post));
     return result;
@@ -171,9 +179,11 @@ export const usePazzaPostStore = create<PazzaPostState>((set, get) => {
       return load;
     },
 
-    // The response has the post fields only; answers and follow-ups stay as they are.
+    // The response has the post fields only; answers and follow-ups stay as they
+    // are. A 401 doesn't sign you out here: the edit form keeps your text and
+    // asks you to sign in again in another tab, like New Post.
     editPost: (cid, pid, changes) =>
-      write(cid, pid, () => client.updatePost(cid, pid, changes), (updated, post) => ({ ...post, ...updated })),
+      write(cid, pid, () => client.updatePost(cid, pid, changes), (updated, post) => ({ ...post, ...updated }), false),
 
     deletePost: async (cid, pid) => {
       const key = postKey(cid, pid);

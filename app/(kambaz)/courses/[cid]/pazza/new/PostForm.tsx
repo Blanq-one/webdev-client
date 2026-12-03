@@ -7,7 +7,15 @@ import { isFaculty } from "../../../../account/roles";
 import { useAccountStore } from "../../../../store/accountStore";
 import { usePazzaFlashStore } from "../../../../store/pazzaFlashStore";
 import { usePazzaFoldersStore } from "../../../../store/pazzaFoldersStore";
-import { createPost, SUMMARY_MAX_LENGTH, type PostAudience, type PostType } from "../client";
+import { usePazzaPostStore } from "../../../../store/pazzaPostStore";
+import {
+  createPost,
+  SUMMARY_MAX_LENGTH,
+  type PazzaPost,
+  type PostAudience,
+  type PostType,
+  type PostUpdate,
+} from "../client";
 import type { CourseMember } from "../members";
 import RichTextEditor, { type RichTextChange, type RichTextEditorHandle } from "../RichTextEditor";
 import SafeHtml from "../SafeHtml";
@@ -61,20 +69,37 @@ const fieldForServerMessage = (message: string): Field | null =>
   : /details/i.test(message) ? "details"
   : null;
 
-export default function NewPostForm({ cid, members }: { cid: string; members: CourseMember[] }) {
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
+// New Post, and Edit Post when `editing` is given: the same form, prefilled
+// from the post, that sends only the fields you changed and then goes back to
+// the post (doneHref keeps the list's search and folder).
+export default function PostForm({
+  cid,
+  members,
+  editing,
+}: {
+  cid: string;
+  members: CourseMember[];
+  editing?: { post: PazzaPost; doneHref: string };
+}) {
   const router = useRouter();
   const currentUser = useAccountStore((state) => state.currentUser);
   const showFlash = usePazzaFlashStore((state) => state.show);
+  const editPost = usePazzaPostStore((state) => state.editPost);
   const folderList = usePazzaFoldersStore((state) => state.byCourse[cid]?.folders ?? null);
   const loadFolders = usePazzaFoldersStore((state) => state.loadFolders);
   const qaPath = `/courses/${cid}/pazza`;
+  const initial = editing?.post;
+  const leaveHref = editing?.doneHref ?? qaPath;
 
-  const [type, setType] = useState<PostType>("question");
-  const [postTo, setPostTo] = useState<PostAudience>("class");
-  const [recipients, setRecipients] = useState<string[]>([]);
-  const [folders, setFolders] = useState<string[]>([]);
-  const [summary, setSummary] = useState("");
-  const [details, setDetails] = useState<RichTextChange>({ html: "", isEmpty: true });
+  const [type, setType] = useState<PostType>(initial?.type ?? "question");
+  const [postTo, setPostTo] = useState<PostAudience>(initial?.postTo ?? "class");
+  const [recipients, setRecipients] = useState<string[]>(initial?.postTo === "individuals" ? initial.recipients : []);
+  const [folders, setFolders] = useState<string[]>(initial?.folders ?? []);
+  const [summary, setSummary] = useState(initial?.summary ?? "");
+  // A saved post always has details (the server requires them).
+  const [details, setDetails] = useState<RichTextChange>({ html: initial?.details ?? "", isEmpty: !initial });
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<ReactNode>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -86,11 +111,30 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
   const cancelRef = useRef<HTMLButtonElement>(null);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
 
-  const others = useMemo(() => members.filter((m) => m._id !== currentUser?._id), [members, currentUser]);
+  // Recipients to choose from: everyone but the author, who always sees it.
+  const authorId = initial?.author ?? currentUser?._id;
+  const others = useMemo(() => members.filter((m) => m._id !== authorId), [members, authorId]);
   // Only folders that still exist count (one may have been deleted meanwhile).
   const chosenFolders = folders.filter((id) => folderList?.some((f) => f._id === id));
   const hasFolders = folderList !== null && folderList.length > 0;
-  const dirty = summary.trim() !== "" || !details.isEmpty || recipients.length > 0;
+
+  // Editing: what differs from the saved post. Sending all of it would work
+  // too, but then saving without changes would still count as an edit.
+  const changesFrom = (post: PazzaPost, folderIds: string[]): PostUpdate => {
+    const changes: PostUpdate = {};
+    if (type !== post.type) changes.type = type;
+    if (postTo !== post.postTo) changes.postTo = postTo; // "class" clears the recipients on the server
+    if (postTo === "individuals" && (postTo !== post.postTo || !sameIds(recipients, post.recipients))) {
+      changes.recipients = recipients;
+    }
+    if (!sameIds(folderIds, post.folders)) changes.folders = folderIds;
+    if (summary.trim() !== post.summary) changes.summary = summary.trim();
+    if (details.html !== post.details) changes.details = details.html;
+    return changes;
+  };
+  const dirty = initial
+    ? Object.keys(changesFrom(initial, folders)).length > 0
+    : summary.trim() !== "" || !details.isEmpty || recipients.length > 0;
 
   const clearError = (field: Field) =>
     setErrors((prev) => {
@@ -132,20 +176,31 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
     }
     setErrors({});
 
+    const changes = initial ? changesFrom(initial, chosenFolders) : null;
+    if (changes && Object.keys(changes).length === 0) {
+      router.push(leaveHref); // nothing changed, so nothing to save
+      return;
+    }
+
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await createPost(cid, {
-        type,
-        postTo,
-        ...(postTo === "individuals" ? { recipients } : {}),
-        folders: chosenFolders,
-        summary: summary.trim(),
-        details: details.html,
-      });
+      if (initial && changes) {
+        await editPost(cid, initial._id, changes);
+        showFlash("Post updated.", leaveHref.split("?")[0]);
+      } else {
+        await createPost(cid, {
+          type,
+          postTo,
+          ...(postTo === "individuals" ? { recipients } : {}),
+          folders: chosenFolders,
+          summary: summary.trim(),
+          details: details.html,
+        });
+        showFlash("Your post was published.", qaPath);
+      }
       publishedRef.current = true; // no "unsaved changes" warning on the way out
-      showFlash("Your post was published.");
-      router.push(qaPath); // stays "Posting…" until the Q&A page takes over
+      router.push(leaveHref); // stays "Posting…" / "Saving…" until the next page takes over
     } catch (err) {
       // Everything typed stays in the form; only the messages change.
       submittingRef.current = false;
@@ -153,11 +208,12 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
       if (isApiError(err, 401)) {
         setFormError(
           <>
-            You&apos;ve been signed out, so your post wasn&apos;t published. Your text is still here:{" "}
+            You&apos;ve been signed out, so {initial ? "your changes weren't saved" : "your post wasn't published"}.
+            Your text is still here:{" "}
             <a href="/account/signin" target="_blank" rel="noopener" className="font-semibold text-red-800 underline">
               sign in again in a new tab
             </a>
-            , then press Post.
+            , then press {initial ? "Save changes" : "Post"}.
           </>
         );
         return;
@@ -169,7 +225,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
         flushSync(() => setErrors({ [field]: message }));
         focusField(field);
       } else {
-        setFormError(`Your post wasn't published: ${message}`);
+        setFormError(`${initial ? "Your changes weren't saved" : "Your post wasn't published"}: ${message}`);
       }
     }
   };
@@ -178,7 +234,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
   const onCancel = () => {
     if (submittingRef.current) return;
     if (dirty) setConfirmingDiscard(true);
-    else router.push(qaPath);
+    else router.push(leaveHref);
   };
   const keepEditing = () => {
     setConfirmingDiscard(false);
@@ -210,7 +266,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
 
   return (
     <form
-      id="wd-pazza-new-post"
+      id={initial ? "wd-pazza-edit-post" : "wd-pazza-new-post"}
       noValidate
       onSubmit={onSubmit}
       onKeyDown={(e) => {
@@ -221,7 +277,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
       className="w-full min-w-0 max-w-3xl rounded border border-solid border-neutral-200 bg-white shadow-sm"
     >
       <div className="px-4 pt-4 sm:px-5">
-        <h2 className="m-0 text-lg font-semibold">New Post</h2>
+        <h2 className="m-0 text-lg font-semibold">{initial ? "Edit Post" : "New Post"}</h2>
         <p className="m-0 mt-1 text-xs text-neutral-500">
           Fields marked <span className="text-red-600">*</span> are required.
         </p>
@@ -362,6 +418,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
           <RichTextEditor
             ref={editorRef}
             id={ID.details}
+            initialHtml={initial?.details}
             labelId={ID.detailsLabel}
             // Fixed reference: Tiptap applies attribute changes in an effect, so a
             // conditional one could lag behind focus. A missing id is ignored.
@@ -404,7 +461,7 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
         <div className="border-0 border-t border-solid border-neutral-200 pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" id="wd-pazza-post-submit" className={primaryButton} disabled={submitting || !hasFolders}>
-              {submitting ? "Posting…" : "Post"}
+              {initial ? (submitting ? "Saving…" : "Save changes") : submitting ? "Posting…" : "Post"}
             </button>
             <button
               ref={cancelRef}
@@ -434,10 +491,12 @@ export default function NewPostForm({ cid, members }: { cid: string; members: Co
               className="mt-3 flex flex-col gap-2 rounded bg-red-50 p-3 sm:flex-row sm:items-center"
             >
               <p id="wd-pazza-discard-text" className="m-0 min-w-0 flex-1 text-sm text-neutral-800">
-                Discard this post? What you&apos;ve written will be lost.
+                {initial
+                  ? "Discard your changes? The post stays as it was."
+                  : "Discard this post? What you've written will be lost."}
               </p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" id="wd-pazza-discard-post" className={dangerButton} onClick={() => router.push(qaPath)}>
+                <button type="button" id="wd-pazza-discard-post" className={dangerButton} onClick={() => router.push(leaveHref)}>
                   Discard
                 </button>
                 <button ref={keepEditingRef} type="button" className={secondaryButton} onClick={keepEditing}>
