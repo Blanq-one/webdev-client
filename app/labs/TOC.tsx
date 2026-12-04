@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HTTP_SERVER } from "../lib/httpServer";
 
 const labs = [
   { href: "/labs/lab1", label: "Lab 1" },
@@ -8,6 +9,7 @@ const labs = [
   { href: "/labs/lab3", label: "Lab 3" },
   { href: "/labs/lab4", label: "Lab 4" },
   { href: "/labs/lab5", label: "Lab 5" },
+  { href: "/labs/lab6", label: "Lab 6" },
 ];
 
 export default function TOC() {
@@ -26,6 +28,21 @@ export default function TOC() {
             rel="noreferrer"
           >
             GitHub repository
+          </a>
+        </p>
+        <p>
+          <a
+            href="https://github.com/Blanq-one/webdev-server"
+            id="wd-toc-github-server"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Server repository
+          </a>
+        </p>
+        <p>
+          <a href={HTTP_SERVER} id="wd-toc-server-root" target="_blank" rel="noreferrer">
+            {HTTP_SERVER || "Server not set"}
           </a>
         </p>
         <p>Have no regrets ever!</p>

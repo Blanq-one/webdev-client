@@ -32,7 +32,7 @@ export default function Labs() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Deployed server ({HTTP_SERVER || "NEXT_PUBLIC_HTTP_SERVER not set"})
+          {HTTP_SERVER || "NEXT_PUBLIC_HTTP_SERVER not set"}
         </a>
       </p>
       <ul>
@@ -50,6 +50,9 @@ export default function Labs() {
         </li>
         <li>
           <Link href="/labs/lab5">Lab 5</Link>
+        </li>
+        <li id="wd-lab6-link">
+          <Link href="/labs/lab6">Lab 6: MongoDB</Link>
         </li>
         <li>
           <Link href="/dashboard" id="wd-kambaz-link">
