@@ -88,6 +88,8 @@ export interface PostListItem {
   postTo: PostAudience;
   summary: string;
   authorName: string;
+  authorRole?: AnswerKind; // "instructor" for Faculty, "student" for everyone else (TAs too)
+  snippet?: string; // plain-text preview of the details (never HTML), up to 160 characters
   folders: string[]; // folder ids
   viewCount: number;
   answered: boolean;
