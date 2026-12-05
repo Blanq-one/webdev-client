@@ -72,7 +72,7 @@ export default function PostSidebar({
       id="wd-pazza-sidebar"
       aria-label="Posts"
       className={
-        "flex shrink-0 flex-col rounded border border-solid border-neutral-200 bg-white lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] " +
+        "flex shrink-0 flex-col rounded border border-solid border-neutral-200 bg-white lg:sticky lg:top-[calc(var(--wd-pazza-nav-h,4rem)+0.75rem)] lg:max-h-[calc(100dvh-var(--wd-pazza-nav-h,4rem)-1.5rem)] " +
         (collapsed ? "w-full p-2 lg:w-16" : "w-full lg:w-80")
       }
     >

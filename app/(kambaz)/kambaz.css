@@ -18,6 +18,11 @@
   }
 }
 
+/* Pazza's nav bar is sticky; keep anchor jumps and focused fields below it. */
+html:has(#wd-pazza-nav) {
+  scroll-padding-top: calc(var(--wd-pazza-nav-h, 4rem) + 0.5rem);
+}
+
 .list-group.wd {
   display: flex;
   flex-direction: column;
