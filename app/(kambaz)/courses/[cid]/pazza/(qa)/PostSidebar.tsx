@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
-import { FaPenToSquare } from "react-icons/fa6";
-import { LuPanelLeftClose, LuPanelLeftOpen, LuPanelTopClose, LuPanelTopOpen } from "react-icons/lu";
+import { FaChevronLeft, FaChevronRight, FaPenToSquare } from "react-icons/fa6";
 import { usePazzaFoldersStore } from "../../../../store/pazzaFoldersStore";
 import { usePazzaPostsStore } from "../../../../store/pazzaPostsStore";
 import { iconButton, primaryButton, primaryIconButton } from "../ui";
@@ -87,17 +86,8 @@ export default function PostSidebar({
           onClick={onToggle}
           className={iconButton}
         >
-          {collapsed ? (
-            <>
-              <LuPanelLeftOpen aria-hidden className="hidden text-lg lg:block" />
-              <LuPanelTopOpen aria-hidden className="text-lg lg:hidden" />
-            </>
-          ) : (
-            <>
-              <LuPanelLeftClose aria-hidden className="hidden text-lg lg:block" />
-              <LuPanelTopClose aria-hidden className="text-lg lg:hidden" />
-            </>
-          )}
+          {/* Points left while the list is shown (click to tuck it away), right while hidden. */}
+          {collapsed ? <FaChevronRight aria-hidden className="text-base" /> : <FaChevronLeft aria-hidden className="text-base" />}
         </button>
         <Link
           href={newPostHref}
