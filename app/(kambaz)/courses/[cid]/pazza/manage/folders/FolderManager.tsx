@@ -5,7 +5,12 @@ import { FaRegFolderOpen } from "react-icons/fa6";
 import { usePazzaFoldersStore, type PazzaFolder } from "../../../../../store/pazzaFoldersStore";
 import AddFolderForm from "./AddFolderForm";
 import FolderRow, { type RowMode } from "./FolderRow";
-import { linkClass, secondaryButton } from "../../ui";
+import { isApiError } from "../../../../../../lib/api";
+import ConfirmInline from "../../ConfirmInline";
+import { folderInUseCount } from "../../client";
+import { deleteButton, errorMessage, linkClass, secondaryButton } from "../../ui";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function FolderManager({ cid }: { cid: string }) {
   const slot = usePazzaFoldersStore((state) => state.byCourse[cid]);
@@ -15,6 +20,12 @@ export default function FolderManager({ cid }: { cid: string }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [selected, setSelected] = useState<string[]>([]); // folder ids ticked for "Delete selected"
+  const [confirmingBulk, setConfirmingBulk] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const deleteFolder = usePazzaFoldersStore((state) => state.deleteFolder);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const bulkButtonRef = useRef<HTMLButtonElement>(null);
 
   // Always ask the server when the page opens. A list cached from an earlier
   // visit stays on screen (read-only) until the fresh one arrives.
@@ -46,6 +57,57 @@ export default function FolderManager({ cid }: { cid: string }) {
     setActive(null);
     setNotice(`Deleted “${folder.name}”.`);
     headingRef.current?.focus(); // the row (and the focused button) is gone
+  };
+
+  // Ticks for folders that were deleted some other way are ignored.
+  const chosen = (folders ?? []).filter((f) => selected.includes(f._id));
+  const allChosen = folders !== null && folders.length > 0 && chosen.length === folders.length;
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = chosen.length > 0 && !allChosen;
+  });
+
+  const toggleOne = (fid: string, checked: boolean) =>
+    setSelected((current) => (checked ? [...current.filter((id) => id !== fid), fid] : current.filter((id) => id !== fid)));
+  const toggleAll = (checked: boolean) => setSelected(checked ? (folders ?? []).map((f) => f._id) : []);
+
+  // One request at a time. A folder the server refuses (409, still used by
+  // posts) is kept and reported; the others carry on.
+  const deleteSelected = () => {
+    const targets = chosen;
+    void track(async () => {
+      setBulkDeleting(true);
+      let deleted = 0;
+      let gone = 0;
+      const inUse: string[] = [];
+      const failed: string[] = [];
+      for (const folder of targets) {
+        try {
+          await deleteFolder(cid, folder._id);
+          deleted++;
+        } catch (err) {
+          const count = folderInUseCount(err);
+          if (count !== null) inUse.push(`“${folder.name}” is used by ${plural(count, "post")}.`);
+          else if (isApiError(err, 404)) gone++;
+          else if (isApiError(err, 401)) {
+            failed.push(errorMessage(err));
+            break; // signed out: the rest would fail the same way
+          } else failed.push(`“${folder.name}”: ${errorMessage(err)}`);
+        }
+      }
+      setBulkDeleting(false);
+      setConfirmingBulk(false);
+      setActive(null);
+      setSelected([]);
+      setNotice(
+        [
+          `Deleted ${deleted}.`,
+          ...inUse,
+          ...(gone > 0 ? [`${plural(gone, "folder")} already gone.`] : []),
+          ...(failed.length > 0 ? [`Couldn't delete: ${failed.join("; ")}`] : []),
+        ].join(" ")
+      );
+      headingRef.current?.focus(); // the checked rows (and the buttons) may be gone
+    });
   };
 
   let body;
@@ -86,6 +148,49 @@ export default function FolderManager({ cid }: { cid: string }) {
     );
   } else {
     body = (
+      <>
+      <div id="wd-pazza-folder-bulk" className="flex flex-wrap items-center gap-3 border-0 border-b border-solid border-neutral-200 py-1">
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-neutral-800">
+          <input
+            ref={selectAllRef}
+            type="checkbox"
+            id="wd-pazza-folders-select-all"
+            checked={allChosen}
+            disabled={busy || !ready}
+            onChange={(e) => toggleAll(e.target.checked)}
+            className="h-4 w-4 accent-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          />
+          Select all
+        </label>
+        <button
+          ref={bulkButtonRef}
+          type="button"
+          id="wd-pazza-folders-delete-selected"
+          className={deleteButton}
+          disabled={chosen.length === 0 || busy || !ready}
+          aria-expanded={confirmingBulk && chosen.length > 0}
+          aria-controls={confirmingBulk ? "wd-pazza-folders-bulk-confirm" : undefined}
+          onClick={() => setConfirmingBulk((c) => !c)}
+        >
+          Delete selected{chosen.length > 0 ? ` (${chosen.length})` : ""}
+        </button>
+      </div>
+      {confirmingBulk && chosen.length > 0 && (
+        <ConfirmInline
+          id="wd-pazza-folders-bulk-confirm"
+          confirmLabel={`Delete ${plural(chosen.length, "folder")}`}
+          busyLabel="Deleting…"
+          busy={bulkDeleting}
+          onConfirm={deleteSelected}
+          onCancel={() => {
+            setConfirmingBulk(false);
+            bulkButtonRef.current?.focus();
+          }}
+        >
+          Delete {plural(chosen.length, "selected folder")}? A folder that posts still use is kept. This can&apos;t be
+          undone.
+        </ConfirmInline>
+      )}
       <ul id="wd-pazza-folder-list" className="m-0 list-none p-0">
         {folders.map((folder) => (
           <FolderRow
@@ -102,9 +207,12 @@ export default function FolderManager({ cid }: { cid: string }) {
             track={track}
             onNotice={setNotice}
             onDeleted={onDeleted}
+            selected={selected.includes(folder._id)}
+            onSelect={(checked) => toggleOne(folder._id, checked)}
           />
         ))}
       </ul>
+      </>
     );
   }
 

@@ -19,6 +19,8 @@ export default function FolderRow({
   track,
   onNotice,
   onDeleted,
+  selected,
+  onSelect,
 }: {
   cid: string;
   folder: PazzaFolder;
@@ -28,6 +30,8 @@ export default function FolderRow({
   track: (work: () => Promise<void>) => Promise<void>;
   onNotice: (message: string) => void;
   onDeleted: (folder: PazzaFolder) => void;
+  selected: boolean; // ticked for "Delete selected"
+  onSelect: (checked: boolean) => void;
 }) {
   const renameFolder = usePazzaFoldersStore((state) => state.renameFolder);
   const deleteFolder = usePazzaFoldersStore((state) => state.deleteFolder);
@@ -208,10 +212,18 @@ export default function FolderRow({
         </div>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium break-words text-neutral-900">
+          <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm font-medium break-words text-neutral-900">
+            <input
+              type="checkbox"
+              checked={selected}
+              disabled={disabled}
+              onChange={(e) => onSelect(e.target.checked)}
+              aria-label={`Select ${folder.name}`}
+              className="h-4 w-4 shrink-0 accent-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+            />
             <FaRegFolder aria-hidden className="shrink-0 text-neutral-500" />
             <span className="min-w-0 break-words">{folder.name}</span>
-          </span>
+          </label>
           <div className="flex gap-2">
             <button
               ref={renameRef}
