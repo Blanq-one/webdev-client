@@ -2,18 +2,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { FaArrowLeft, FaEye, FaPen, FaTrash } from "react-icons/fa6";
+import { FaArrowLeft, FaEye, FaPen } from "react-icons/fa6";
 import { isFaculty } from "../../../../../../account/roles";
 import { useAccountStore } from "../../../../../../store/accountStore";
 import { usePazzaFlashStore } from "../../../../../../store/pazzaFlashStore";
 import { usePazzaFoldersStore } from "../../../../../../store/pazzaFoldersStore";
 import { usePazzaPostStore, type PostDetail } from "../../../../../../store/pazzaPostStore";
+import ActionsMenu from "../../../ActionsMenu";
 import ConfirmInline from "../../../ConfirmInline";
 import type { CourseMember } from "../../../members";
 import { canModify } from "../../../permissions";
 import { formatFullTime } from "../../../postTime";
 import SafeHtml from "../../../SafeHtml";
-import { deleteButton, errorMessage, linkClass, secondaryButton } from "../../../ui";
+import { errorMessage, linkClass, secondaryButton } from "../../../ui";
 import { PostMarks, TypeBadge, wasEdited } from "../../PostBadges";
 import { useListParams } from "../../useListParams";
 
@@ -48,7 +49,7 @@ export default function PostHeader({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const actionsRef = useRef<HTMLButtonElement>(null);
 
   const mayModify = canModify(currentUser, post);
   const isPrivate = post.postTo === "individuals";
@@ -61,7 +62,7 @@ export default function PostHeader({
   const cancel = () => {
     setConfirming(false);
     setError(null);
-    deleteRef.current?.focus();
+    actionsRef.current?.focus();
   };
 
   const confirmDelete = async () => {
@@ -139,19 +140,13 @@ export default function PostHeader({
               <FaPen aria-hidden />
               Edit<span className="sr-only"> post</span>
             </Link>
-            <button
-              ref={deleteRef}
-              type="button"
-              id="wd-pazza-delete-post-btn"
-              className={deleteButton}
-              aria-expanded={confirming}
-              aria-controls={confirming ? CONFIRM_ID : undefined}
+            <ActionsMenu
+              ref={actionsRef}
+              label="post"
               disabled={deleting}
-              onClick={() => (confirming ? cancel() : setConfirming(true))}
-            >
-              <FaTrash aria-hidden />
-              Delete<span className="sr-only"> post</span>
-            </button>
+              onEdit={() => router.push(editHref(post._id))}
+              onDelete={() => setConfirming(true)}
+            />
           </div>
           {confirming && (
             <ConfirmInline

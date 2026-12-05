@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FaChevronRight, FaCircleCheck, FaPen, FaRegCircle, FaReply, FaTrash } from "react-icons/fa6";
+import { FaChevronRight, FaCircleCheck, FaRegCircle, FaReply } from "react-icons/fa6";
 import { useAccountStore } from "../../../../../../store/accountStore";
 import { countFollowups, usePazzaPostStore, type FollowupNode, type PostDetail } from "../../../../../../store/pazzaPostStore";
+import ActionsMenu from "../../../ActionsMenu";
 import ConfirmInline from "../../../ConfirmInline";
 import { canModify } from "../../../permissions";
 import { formatFullTime, formatListTime } from "../../../postTime";
 import { useNow } from "../../../useNow";
 import { useSectionWrite, type SectionWrite } from "../../../useSectionWrite";
-import { errorMessage, errorText, quietButton, quietDeleteButton } from "../../../ui";
+import { errorMessage, errorText, quietButton } from "../../../ui";
 import { ResolvedBadge, wasEdited } from "../../PostBadges";
 import PlainTextForm from "./PlainTextForm";
 
@@ -127,7 +128,6 @@ function FollowupThread({ thread, onRemoved, ...shared }: Shared & { thread: Fol
         {canToggle && (
           <button
             type="button"
-            aria-pressed={thread.resolved}
             disabled={write.busy !== null}
             title={thread.resolved ? "Mark this thread unresolved" : "Mark this thread resolved"}
             onClick={() => void toggle()}
@@ -140,7 +140,7 @@ function FollowupThread({ thread, onRemoved, ...shared }: Shared & { thread: Fol
             }
           >
             {thread.resolved ? <FaCircleCheck aria-hidden /> : <FaRegCircle aria-hidden />}
-            {write.busy === `resolve:${thread._id}` ? "Saving…" : "Resolved"}
+            {write.busy === `resolve:${thread._id}` ? "Saving…" : thread.resolved ? "Mark as unresolved" : "Mark as resolved"}
           </button>
         )}
         {thread.resolved && (
@@ -199,15 +199,14 @@ function FollowupItem({
   const [mode, setMode] = useState<Mode>("view");
   const [error, setError] = useState<string | null>(null);
   const replyRef = useRef<HTMLButtonElement>(null);
-  const editRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   // A button to focus once the next render is on screen (it may not exist yet).
   const focusNext = useRef<"reply" | "edit" | "delete" | null>(null);
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
     focusNext.current = null;
-    ({ reply: replyRef, edit: editRef, delete: deleteRef })[target].current?.focus();
+    ({ reply: replyRef, edit: actionsRef, delete: actionsRef })[target].current?.focus();
   });
 
   const id = `wd-pazza-followup-${node._id}`;
@@ -299,24 +298,13 @@ function FollowupItem({
             Reply<span className="sr-only"> to {node.authorName}</span>
           </button>
           {mayModify && (
-            <>
-              <button ref={editRef} type="button" className={quietButton} onClick={() => setMode("edit")}>
-                <FaPen aria-hidden />
-                Edit<span className="sr-only"> {what} by {node.authorName}</span>
-              </button>
-              <button
-                ref={deleteRef}
-                type="button"
-                className={quietDeleteButton}
-                disabled={deleting}
-                aria-expanded={mode === "confirm"}
-                aria-controls={mode === "confirm" ? `${id}-confirm` : undefined}
-                onClick={() => (mode === "confirm" ? back("delete") : setMode("confirm"))}
-              >
-                <FaTrash aria-hidden />
-                Delete<span className="sr-only"> {what} by {node.authorName}</span>
-              </button>
-            </>
+            <ActionsMenu
+              ref={actionsRef}
+              label={`${what} by ${node.authorName}`}
+              disabled={deleting}
+              onEdit={() => setMode("edit")}
+              onDelete={() => setMode("confirm")}
+            />
           )}
         </div>
       )}

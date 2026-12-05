@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { FaPen, FaTrash } from "react-icons/fa6";
+import { FaPen } from "react-icons/fa6";
 import { useAccountStore } from "../../../../../../store/accountStore";
 import { usePazzaPostStore, type PazzaAnswer } from "../../../../../../store/pazzaPostStore";
+import ActionsMenu from "../../../ActionsMenu";
 import ConfirmInline from "../../../ConfirmInline";
 import type { CourseMember } from "../../../members";
 import { canModify } from "../../../permissions";
@@ -11,7 +12,7 @@ import { formatFullTime, formatListTime } from "../../../postTime";
 import RichTextEditor, { type RichTextChange, type RichTextEditorHandle } from "../../../RichTextEditor";
 import SafeHtml from "../../../SafeHtml";
 import type { SectionWrite } from "../../../useSectionWrite";
-import { errorMessage, errorText, primaryButton, quietButton, quietDeleteButton, secondaryButton } from "../../../ui";
+import { errorMessage, errorText, primaryButton, quietButton, secondaryButton } from "../../../ui";
 import { RoleBadge, wasEdited } from "../../PostBadges";
 
 type Mode = "view" | "edit" | "confirm";
@@ -46,14 +47,14 @@ export default function AnswerItem({
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<RichTextEditorHandle>(null);
   const editRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   // A button to focus once the next render is on screen (it may not exist yet).
   const focusNext = useRef<"edit" | "delete" | null>(null);
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
     focusNext.current = null;
-    (target === "edit" ? editRef : deleteRef).current?.focus();
+    (target === "edit" ? editRef : actionsRef).current?.focus();
   });
 
   const id = `wd-pazza-answer-${answer._id}`;
@@ -164,18 +165,13 @@ export default function AnswerItem({
             <FaPen aria-hidden />
             Edit<span className="sr-only"> answer by {answer.authorName}</span>
           </button>
-          <button
-            ref={deleteRef}
-            type="button"
-            className={quietDeleteButton}
+          <ActionsMenu
+            ref={actionsRef}
+            label={`answer by ${answer.authorName}`}
             disabled={deleting}
-            aria-expanded={mode === "confirm"}
-            aria-controls={mode === "confirm" ? `${id}-confirm` : undefined}
-            onClick={() => (mode === "confirm" ? back("delete") : setMode("confirm"))}
-          >
-            <FaTrash aria-hidden />
-            Delete<span className="sr-only"> answer by {answer.authorName}</span>
-          </button>
+            onEdit={startEdit}
+            onDelete={() => setMode("confirm")}
+          />
         </div>
       )}
 
