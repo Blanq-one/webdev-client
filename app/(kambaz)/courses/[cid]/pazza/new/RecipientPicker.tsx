@@ -29,10 +29,19 @@ export default function RecipientPicker({
   const searchRef = useRef<HTMLInputElement>(null);
   const byId = useMemo(() => new Map(members.map((m) => [m._id, m])), [members]);
 
+  // Instructors first, then everyone else, each group alphabetical.
+  const ordered = useMemo(() => {
+    const byName = (a: CourseMember, b: CourseMember) => a.name.localeCompare(b.name);
+    return [
+      ...members.filter((m) => m.role === "FACULTY").sort(byName),
+      ...members.filter((m) => m.role !== "FACULTY").sort(byName),
+    ];
+  }, [members]);
+
   const q = query.trim().toLowerCase();
   const matches = q
-    ? members.filter((m) => m.name.toLowerCase().includes(q) || (roleLabel[m.role] ?? m.role).toLowerCase().includes(q))
-    : members;
+    ? ordered.filter((m) => m.name.toLowerCase().includes(q) || (roleLabel[m.role] ?? m.role).toLowerCase().includes(q))
+    : ordered;
   const chosen = selected.map((id) => byId.get(id)).filter((m): m is CourseMember => m !== undefined);
 
   const toggle = (id: string) =>
@@ -122,29 +131,43 @@ export default function RecipientPicker({
         {matches.length === 0 ? (
           <p className="m-0 px-3 py-3 text-sm text-neutral-500">No one matches “{query.trim()}”.</p>
         ) : (
-          <ul className="m-0 list-none p-1">
-            {matches.map((m) => {
-              const inputId = `wd-pazza-recipient-${m._id}`;
-              return (
-                <li key={m._id}>
-                  <label
-                    htmlFor={inputId}
-                    className="flex min-h-10 cursor-pointer items-center gap-3 rounded px-2 text-sm hover:bg-neutral-100"
-                  >
-                    <input
-                      id={inputId}
-                      type="checkbox"
-                      checked={selected.includes(m._id)}
-                      onChange={() => toggle(m._id)}
-                      className="h-4 w-4 shrink-0 accent-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-                    />
-                    <span className="min-w-0 flex-1 break-words text-neutral-900">{m.name}</span>
-                    <span className="shrink-0 text-xs text-neutral-500">{roleLabel[m.role] ?? m.role}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="p-1">
+            {[
+              { label: "Instructors", people: matches.filter((m) => m.role === "FACULTY") },
+              { label: "Students and TAs", people: matches.filter((m) => m.role !== "FACULTY") },
+            ]
+              .filter((g) => g.people.length > 0)
+              .map((g) => (
+                <div key={g.label} role="group" aria-label={g.label}>
+                  <p aria-hidden className="m-0 px-2 pt-2 pb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                    {g.label}
+                  </p>
+                  <ul className="m-0 list-none p-0">
+                    {g.people.map((m) => {
+                      const inputId = `wd-pazza-recipient-${m._id}`;
+                      return (
+                        <li key={m._id}>
+                          <label
+                            htmlFor={inputId}
+                            className="flex min-h-10 cursor-pointer items-center gap-3 rounded px-2 text-sm hover:bg-neutral-100"
+                          >
+                            <input
+                              id={inputId}
+                              type="checkbox"
+                              checked={selected.includes(m._id)}
+                              onChange={() => toggle(m._id)}
+                              className="h-4 w-4 shrink-0 accent-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                            />
+                            <span className="min-w-0 flex-1 break-words text-neutral-900">{m.name}</span>
+                            <span className="shrink-0 text-xs text-neutral-500">{roleLabel[m.role] ?? m.role}</span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+          </div>
         )}
       </div>
     </div>
