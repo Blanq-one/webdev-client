@@ -8,6 +8,7 @@ import { useAccountStore } from "../../../../store/accountStore";
 import { usePazzaFlashStore } from "../../../../store/pazzaFlashStore";
 import { usePazzaFoldersStore } from "../../../../store/pazzaFoldersStore";
 import { usePazzaPostStore } from "../../../../store/pazzaPostStore";
+import { usePazzaPostsStore } from "../../../../store/pazzaPostsStore";
 import { usePazzaStatsStore } from "../../../../store/pazzaStatsStore";
 import {
   createPost,
@@ -95,6 +96,7 @@ export default function PostForm({
   const leaveHref = editing?.doneHref ?? qaPath;
 
   const [type, setType] = useState<PostType>(initial?.type ?? "question");
+  const submitLabel = type === "note" ? "Post My Note" : "Post My Question";
   const [postTo, setPostTo] = useState<PostAudience>(initial?.postTo ?? "class");
   const [recipients, setRecipients] = useState<string[]>(initial?.postTo === "individuals" ? initial.recipients : []);
   const [folders, setFolders] = useState<string[]>(initial?.folders ?? []);
@@ -163,6 +165,7 @@ export default function PostForm({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    let nextHref = leaveHref; // a new post opens in the Q&A view; an edit goes back where it came from
     if (submittingRef.current || !hasFolders) return;
     setFormError(null);
     setConfirmingDiscard(false);
@@ -190,7 +193,7 @@ export default function PostForm({
         await editPost(cid, initial._id, changes);
         showFlash("Post updated.", leaveHref.split("?")[0]);
       } else {
-        await createPost(cid, {
+        const created = await createPost(cid, {
           type,
           postTo,
           ...(postTo === "individuals" ? { recipients } : {}),
@@ -199,10 +202,13 @@ export default function PostForm({
           details: details.html,
         });
         usePazzaStatsStore.getState().invalidateStats(cid); // one more post (and maybe unanswered)
-        showFlash("Your post was published.", qaPath);
+        nextHref = `${qaPath}/posts/${encodeURIComponent(created._id)}`;
+        showFlash("Your post was published.", nextHref);
+        // Refresh the list now so the new post is already in it (and highlighted) when the page opens.
+        void usePazzaPostsStore.getState().loadPosts(cid, { folder: "", q: "" });
       }
       publishedRef.current = true; // no "unsaved changes" warning on the way out
-      router.push(leaveHref); // stays "Posting…" / "Saving…" until the next page takes over
+      router.push(nextHref); // stays "Posting…" / "Saving…" until the next page takes over
     } catch (err) {
       // Everything typed stays in the form; only the messages change.
       submittingRef.current = false;
@@ -215,7 +221,7 @@ export default function PostForm({
             <a href="/account/signin" target="_blank" rel="noopener" className="font-semibold text-red-800 underline">
               sign in again in a new tab
             </a>
-            , then press {initial ? "Save changes" : "Post"}.
+            , then press {initial ? "Save changes" : submitLabel}.
           </>
         );
         return;
@@ -463,7 +469,7 @@ export default function PostForm({
         <div className="border-0 border-t border-solid border-neutral-200 pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" id="wd-pazza-post-submit" className={primaryButton} disabled={submitting || !hasFolders}>
-              {initial ? (submitting ? "Saving…" : "Save changes") : submitting ? "Posting…" : "Post"}
+              {initial ? (submitting ? "Saving…" : "Save changes") : submitting ? "Posting…" : submitLabel}
             </button>
             <button
               ref={cancelRef}
