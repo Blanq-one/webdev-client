@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import FacultyOnly from "./FacultyOnly";
+import ManageTabs from "./ManageTabs";
 
 export default async function ManageLayout({
   children,
@@ -9,5 +10,10 @@ export default async function ManageLayout({
   params: Promise<{ cid: string }>;
 }>) {
   const { cid } = await params;
-  return <FacultyOnly cid={cid}>{children}</FacultyOnly>;
+  return (
+    <FacultyOnly cid={cid}>
+      <ManageTabs cid={cid} />
+      {children}
+    </FacultyOnly>
+  );
 }

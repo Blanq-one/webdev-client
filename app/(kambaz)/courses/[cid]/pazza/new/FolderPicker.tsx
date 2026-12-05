@@ -105,6 +105,14 @@ export default function FolderPicker({
     >
       <legend className="mb-2 p-0 text-sm font-semibold text-neutral-800">{legend}</legend>
       {body}
+      {/* Always offered to Faculty. (The empty state above has its own link.) */}
+      {canManage && folders && folders.length > 0 && (
+        <p className="m-0 mt-2">
+          <Link href={`/courses/${cid}/pazza/manage/folders`} id="wd-pazza-post-manage-folders-link" className={linkClass}>
+            Manage folders
+          </Link>
+        </p>
+      )}
       {error && (
         <p id={errorId} className={errorText}>
           {error}
