@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kambaz Pazza (CS 5610 Final Project)
 
-## Getting Started
+Piazza-style Q&A built into each Kambaz course.
 
-First, run the development server:
+Live app: https://webdev-client-git-pazza-krish31.vercel.app
+API: https://kambaz-pazza-api.onrender.com
+API repo: https://github.com/Blanq-one/webdev-server/tree/pazza
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Note: the API runs on a free Render instance and sleeps when idle.
+Open https://kambaz-pazza-api.onrender.com/health first and wait for {"ok":true}
+(up to a minute), then sign in.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Demo accounts (CS1234)
+Password for all accounts: Krish_pazza@12345
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Username  | Role                |
+|-----------|---------------------|
+| cristiano | Faculty (instructor)|
+| tony      | Student             |
+| bruce     | Student             |
+| natasha   | TA (treated as Student) |
+| tom       | TA (treated as Student) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+New sign-ups are always Students and are not enrolled in any course.
 
-## Learn More
+## How to try it
+1. Sign in, open CS1234, click Pazza in the course sidebar.
+2. Q&A tab: post list (grouped Today / Yesterday / Last Week / weekly), search,
+   folder filter, New Post, Class at a Glance when no post is selected.
+3. Manage Class tab (Faculty only, URL protected): Manage Folders with add,
+   rename, delete, and bulk delete. Defaults include logistics.
+4. Post view: Student and Instructor answers (role-gated), follow-up discussion
+   with replies and Resolved/Unresolved, Edit/Actions for the author and Faculty.
 
-To learn more about Next.js, take a look at the following resources:
+## Notes
+- Each course has its own posts, folders, answers and follow-ups.
+- Private posts ("Select individuals") are visible only to the author,
+  recipients and Faculty.
+- A TA is treated as a Student; only Faculty gets instructor powers.
+- Response counts in Class at a Glance count answers only, not follow-ups.
+- Older posts are grouped into rolling 7-day weeks counted back from 8 days ago.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Stack
+Next.js (App Router), React, Tailwind, Zustand, Node/Express, MongoDB/Mongoose,
+express-session (stored in MongoDB), Tiptap editor, DOMPurify.
